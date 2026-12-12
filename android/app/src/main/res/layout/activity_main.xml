@@ -128,17 +128,17 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="18dp"
-                        android:orientation="horizontal">
+                        android:orientation="vertical">
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/toggleBtn"
-                            android:layout_width="0dp"
-                            android:layout_height="56dp"
-                            android:layout_weight="1.2"
+                            android:layout_width="match_parent"
+                            android:layout_height="72dp"
                             android:text="Start server"
+                            android:maxLines="1"
                             android:textAllCaps="false"
                             android:textColor="#3B2168"
-                            android:textSize="16sp"
+                            android:textSize="20sp"
                             android:textStyle="bold"
                             app:backgroundTint="#FFFFFF"
                             app:cornerRadius="999dp" />
@@ -146,10 +146,9 @@
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/openChatBtn"
                             style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="56dp"
-                            android:layout_marginStart="10dp"
-                            android:layout_weight="1"
+                            android:layout_marginTop="10dp"
                             android:enabled="false"
                             android:text="Open chat"
                             android:textAllCaps="false"
@@ -172,6 +171,112 @@
                         app:icon="@drawable/ic_settings"
                         app:iconGravity="textStart"
                         app:iconTint="#FFFFFF" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                app:cardCornerRadius="24dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Phone access"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="Test or open this phone's microphone &amp; camera directly — useful when a browser blocks them."
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="13sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/micTestBtn"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:text="Mic test"
+                            android:textAllCaps="false"
+                            android:textSize="14sp"
+                            app:cornerRadius="999dp"
+                            app:icon="@drawable/ic_mic"
+                            app:iconGravity="textStart"
+                            app:iconTint="?attr/colorPrimary" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/cameraBtn"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:text="Camera"
+                            android:textAllCaps="false"
+                            android:textSize="14sp"
+                            app:cornerRadius="999dp"
+                            app:icon="@drawable/ic_camera"
+                            app:iconGravity="textStart"
+                            app:iconTint="?attr/colorPrimary" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/videoBtn"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:text="Video"
+                            android:textAllCaps="false"
+                            android:textSize="14sp"
+                            app:cornerRadius="999dp"
+                            app:icon="@drawable/ic_videocam"
+                            app:iconGravity="textStart"
+                            app:iconTint="?attr/colorPrimary" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/phoneFilesBtn"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="0dp"
+                            android:layout_height="52dp"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:text="Phone files"
+                            android:textAllCaps="false"
+                            android:textSize="14sp"
+                            app:cornerRadius="999dp"
+                            app:icon="@drawable/ic_folder"
+                            app:iconGravity="textStart"
+                            app:iconTint="?attr/colorPrimary" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

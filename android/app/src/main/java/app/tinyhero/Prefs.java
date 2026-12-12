@@ -27,5 +27,12 @@ public final class Prefs {
     public static String getTheme(Context ctx) { return sp(ctx).getString("theme", "system"); }
     public static void setTheme(Context ctx, String theme) { sp(ctx).edit().putString("theme", theme).apply(); }
 
+    /** "app" | "public" | "custom" */
+    public static String getFilesRootMode(Context ctx) { return sp(ctx).getString("files_root_mode", "app"); }
+    public static void setFilesRootMode(Context ctx, String mode) { sp(ctx).edit().putString("files_root_mode", mode).apply(); }
+
+    public static String getFilesRootCustom(Context ctx) { return sp(ctx).getString("files_root_custom", ""); }
+    public static void setFilesRootCustom(Context ctx, String path) { sp(ctx).edit().putString("files_root_custom", path).apply(); }
+
     public static void reset(Context ctx) { sp(ctx).edit().clear().apply(); }
 }

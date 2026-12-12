@@ -1485,6 +1485,8 @@ header.appbar{display:flex;align-items:center;gap:4px;padding:6px 10px 6px calc(
   border-radius:24px;padding:28px 24px;box-shadow:var(--shadow)}
 .empty-chat h2{margin:10px 0 6px;font-size:20px}
 .empty-chat p{color:var(--on-surface-var);margin:0 0 16px}
+#secureBanner{display:flex;gap:8px;align-items:center;margin:0 12px 8px;padding:9px 12px;background:var(--primary-container);color:var(--on-primary-container);border-radius:14px;font-size:13px;line-height:1.35}
+#secureBanner .btn{min-height:36px;padding:0 14px;font-size:13px;flex:none}
 #typingBar{min-height:22px;padding:0 18px;font-size:13px;color:var(--on-surface-var);display:flex;align-items:center;gap:7px}
 .typing-dots{display:inline-flex;gap:3px}
 .typing-dots i{width:6px;height:6px;border-radius:50%;background:var(--on-surface-var);animation:tblink 1.2s infinite}
@@ -1720,6 +1722,11 @@ dialog .rowbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;fl
       </div>
       <div id="messages" tabindex="0" aria-label="Messages"></div>
       <div id="typingBar" aria-live="polite"></div>
+      <div id="secureBanner" class="hidden" role="status">
+        <span style="flex:1">🎙️ This address can't use mic/camera (browser secure-context rule). Allow it in 2 taps — steps in Connect.</span>
+        <button class="btn filled" id="secureConnectBtn">How to allow</button>
+        <button class="btn tonal" id="secureDismissBtn">Dismiss</button>
+      </div>
       <button class="btn tonal hidden" id="jumpBtn">↓ Latest</button>
       <div id="uploadTray"></div>
       <div id="dropHint" class="hidden"><div class="card">Drop files here to send<br><span style="font-weight:400;color:var(--on-surface-var)">into this chat</span></div></div>
@@ -1965,7 +1972,12 @@ function fmtWhen(ts){const d=new Date(ts*1000),now=new Date();
   if(d.toDateString()===y.toDateString())return "Yesterday";
   return pad2(d.getDate())+"."+pad2(d.getMonth()+1)+"."+d.getFullYear();}
 let snackTimer=null;
-function toast(msg,ms=3200){const s=$("#snackbar");s.textContent=msg;s.classList.add("show");
+function toast(msg,ms=3200,actionLabel=null,actionFn=null){const s=$("#snackbar");s.innerHTML="";
+  const span=document.createElement("span");span.textContent=msg;s.appendChild(span);
+  if(actionLabel&&actionFn){const b=document.createElement("button");b.textContent=actionLabel;
+    b.style.cssText="background:transparent;border:0;color:#d0bcff;font-weight:700;margin-left:14px;cursor:pointer;font:inherit";
+    b.onclick=()=>{s.classList.remove("show");actionFn();};s.appendChild(b);}
+  s.classList.add("show");
   clearTimeout(snackTimer);snackTimer=setTimeout(()=>s.classList.remove("show"),ms);}
 /* dialogs: promise helpers */
 function promptText({title,text="",label="",initial="",ok="OK"}){return new Promise(res=>{
@@ -2253,12 +2265,19 @@ function uploadFiles(files,{chat=false,baseDir=""}={}){[...files].forEach(f=>{
 /* ---------- voice recording ---------- */
 let rec={mr:null,chunks:[],stream:null,timer:null,start:0,discard:false};
 function canMedia(){return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.isSecureContext);}
-function showMediaHelp(){confirmAction({title:"🎙️ Microphone / camera blocked",
-  text:"Browsers only allow mic/camera on https pages or http://127.0.0.1. On this PC, use the 127.0.0.1 address — it always works. On a phone over Wi-Fi, enable Chrome flag “Insecure origins treated as secure” for this server's address (steps are in Connect). Nothing ever leaves your network.",
-  ok:"Open Connect guide",danger:false}).then(go=>{if(go)setView("connect");});}
+function showMediaHelp(msg){toast(msg||"🎙️ Mic/camera blocked by the browser. Use the 127.0.0.1 address, the Android app, or Chrome's “Insecure origins” flag — steps in Connect.",7000,"How to allow",()=>setView("connect"));}
+async function micPermissionDenied(){try{if(!navigator.permissions)return false;
+  const st=await navigator.permissions.query({name:"microphone"});return st.state==="denied";}catch(e){return false;}}
+async function getUserMediaRetry(constraints){let lastErr=null;
+  for(let i=0;i<3;i++){try{return await navigator.mediaDevices.getUserMedia(constraints);}
+    catch(e){lastErr=e;
+      if(!["NotAllowedError","SecurityError"].includes(e.name))throw e;
+      if(await micPermissionDenied())throw e;
+      await new Promise(r=>setTimeout(r,900));}}
+  throw lastErr;}
 async function startRec(){if(rec.mr)return;
   if(!canMedia()){showMediaHelp();return;}
-  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true});}
+  let stream;try{stream=await getUserMediaRetry({audio:true});}
   catch(e){toast("Microphone unavailable: "+(e.name||e.message));showMediaHelp();return;}
   const mime=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus",""]
     .find(m=>{try{return !m||MediaRecorder.isTypeSupported(m);}catch(e){return !m;}})||"";
@@ -2392,7 +2411,7 @@ function showCall(state){$("#callOverlay").classList.remove("hidden");
 function startCallTimer(){clearInterval(C.timer);C.connected=true;
   C.timer=setInterval(()=>{const s=Math.floor((Date.now()-C.startAt)/1000);
     setCallStatus("Connected · "+Math.floor(s/60)+":"+pad2(s%60));},500);}
-async function getMedia(kind){return navigator.mediaDevices.getUserMedia({audio:true,
+async function getMedia(kind){return getUserMediaRetry({audio:true,
   video:kind==="video"?{facingMode:"user",width:{ideal:1280},height:{ideal:720}}:false});}
 function setupPC(){const pc=new RTCPeerConnection({iceServers:[]});C.pc=pc;C.iceQ=[];
   pc.onicecandidate=e=>{if(e.candidate)sendSignal("ice",(e.candidate.toJSON?e.candidate.toJSON():e.candidate),C.peerId);};
@@ -2583,11 +2602,16 @@ async function init(retry=false){
   if(!meName){const words=["Captain","Doctor","Agent","Professor","Knight","Wonder"];
     const animals=["Fox","Panda","Tiger","Owl","Wolf","Falcon","Lynx"];
     const sug=words[Math.floor(Math.random()*words.length)]+" "+animals[Math.floor(Math.random()*animals.length)]+"-"+Math.floor(10+Math.random()*89);
-    $("#nameInput").value=sug;$("#nameDialog").showModal();
-    const save=()=>{const v=$("#nameInput").value.trim();setMyName(v||sug);$("#nameDialog").close();
-      connectEvents();toast("Welcome, "+meName+" 🦸");};
-    $("#nameSave").onclick=save;
-    $("#nameInput").addEventListener("keydown",e=>{if(e.key==="Enter")save();});}
+    setMyName(sug);
+    toast("Welcome to TinyHero! You're "+meName+" here — tap your name (bottom-left) anytime to change it.",2600,"Change name",()=>{
+      if(window.innerWidth<900)$("#app").classList.remove("chat-open");
+      const el=$("#meName");el.focus();el.select();});
+    connectEvents();}
+  if(location.hash.includes("view=files"))setView("files");
+  if(!window.isSecureContext){const b=$("#secureBanner");
+    if(b){b.classList.remove("hidden");
+      $("#secureConnectBtn").onclick=()=>setView("connect");
+      $("#secureDismissBtn").onclick=()=>b.classList.add("hidden");}}
   if("serviceWorker" in navigator&&window.isSecureContext)
     navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }

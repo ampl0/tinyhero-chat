@@ -1,6 +1,13 @@
 package app.tinyhero;
 
+import android.Manifest;
 import android.content.ActivityNotFoundException;
+import android.content.pm.PackageManager;
+import android.media.MediaPlayer;
+import android.media.MediaRecorder;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.MediaStore;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -44,6 +51,18 @@ public class MainActivity extends AppCompatActivity {
     private ImageView qrImage;
     private TextView vpnHintText;
     private final ExecutorService bg = Executors.newCachedThreadPool();
+    private com.google.android.material.button.MaterialButton micTestBtn;
+    private MediaRecorder recorder;
+    private java.io.File micTestFile;
+    private boolean recordingMic = false;
+    private boolean pendingMicTest = false;
+    private boolean pendingCaptureVideo = false;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Runnable micStopRunnable = () -> { if (recordingMic) stopMicTest(true); };
+    private static final int PERM_MIC = 301;
+    private static final int PERM_CAMERA = 302;
+    private static final int REQ_CAPTURE_IMG = 2002;
+    private static final int REQ_CAPTURE_VID = 2003;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -80,6 +99,11 @@ public class MainActivity extends AppCompatActivity {
         });
         openChatBtn.setOnClickListener(v -> openChat());
         portSettingsBtn.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        micTestBtn = findViewById(R.id.micTestBtn);
+        micTestBtn.setOnClickListener(v -> toggleMicTest());
+        findViewById(R.id.cameraBtn).setOnClickListener(v -> launchCapture(false));
+        findViewById(R.id.videoBtn).setOnClickListener(v -> launchCapture(true));
+        findViewById(R.id.phoneFilesBtn).setOnClickListener(v -> openPhoneFiles());
         primaryAddress.setOnClickListener(v -> showUrlDialog(NetworkUtil.primary(this, currentPort())));
         primaryAddress.setOnLongClickListener(v -> { copyUrl(primaryUrl()); return true; });
         qrImage.setOnClickListener(v -> showUrlDialog(NetworkUtil.primary(this, currentPort())));
@@ -157,6 +181,159 @@ public class MainActivity extends AppCompatActivity {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("TinyHero URL", url));
         Toast.makeText(this, "Copied " + url, Toast.LENGTH_SHORT).show();
+    }
+
+    private void openPhoneFiles() {
+        if (!server.isRunning()) {
+            Toast.makeText(this, "Start the server first — then Phone files opens the file browser.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (Prefs.getOpenInBrowser(this)) {
+            openInBrowser("http://127.0.0.1:" + server.getPort() + "/#view=files");
+        } else {
+            Intent i = new Intent(this, ChatActivity.class);
+            i.putExtra("open_files", true);
+            startActivity(i);
+        }
+    }
+
+    private void toggleMicTest() {
+        if (recordingMic) {
+            stopMicTest(true);
+            return;
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            startMicTest();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Allow microphone?")
+                .setMessage("TinyHero uses the microphone only when you tap Mic test, record a voice note, or start a call. Nothing is recorded in the background.")
+                .setPositiveButton("Allow microphone", (d, w) -> {
+                    pendingMicTest = true;
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, PERM_MIC);
+                })
+                .setNegativeButton("Not now", null)
+                .show();
+    }
+
+    private void startMicTest() {
+        try {
+            micTestFile = new java.io.File(getCacheDir(), "mic-test.m4a");
+            if (micTestFile.exists()) micTestFile.delete();
+            recorder = new MediaRecorder();
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+            recorder.setOutputFile(micTestFile.getAbsolutePath());
+            recorder.prepare();
+            recorder.start();
+            recordingMic = true;
+            micTestBtn.setText("Recording… tap to stop");
+            Toast.makeText(this, "Recording — speak, then tap Mic test again to stop & play", Toast.LENGTH_LONG).show();
+            mainHandler.postDelayed(micStopRunnable, 10000);
+        } catch (Exception e) {
+            recordingMic = false;
+            if (micTestBtn != null) micTestBtn.setText("Mic test");
+            Toast.makeText(this, "Mic test failed (" + e.getClass().getSimpleName() + "). Check Settings → Apps → TinyHero → Permissions → Microphone.", Toast.LENGTH_LONG).show();
+            try { if (recorder != null) recorder.release(); } catch (Exception ignored) {}
+            recorder = null;
+        }
+    }
+
+    private void stopMicTest(boolean play) {
+        mainHandler.removeCallbacks(micStopRunnable);
+        try { if (recorder != null) recorder.stop(); } catch (Exception ignored) {}
+        try { if (recorder != null) recorder.release(); } catch (Exception ignored) {}
+        recorder = null;
+        recordingMic = false;
+        if (micTestBtn != null) micTestBtn.setText("Mic test");
+        if (!play || micTestFile == null || !micTestFile.exists() || micTestFile.length() == 0) return;
+        try {
+            MediaPlayer mp = MediaPlayer.create(this, Uri.fromFile(micTestFile));
+            if (mp != null) {
+                mp.setOnCompletionListener(m -> m.release());
+                mp.start();
+                Toast.makeText(this, "Mic works ✓ played your " + micTestFile.length() + "-byte recording", Toast.LENGTH_LONG).show();
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "Recorded, but playback failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void launchCapture(boolean video) {
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            pendingCaptureVideo = video;
+            new AlertDialog.Builder(this)
+                    .setTitle("Allow camera?")
+                    .setMessage("TinyHero opens your camera app only when you tap Camera/Video here (or join a video call). Nothing runs in the background.")
+                    .setPositiveButton("Allow camera", (d, w) ->
+                            requestPermissions(new String[]{Manifest.permission.CAMERA}, PERM_CAMERA))
+                    .setNegativeButton("Not now", null)
+                    .show();
+            return;
+        }
+        doLaunchCapture(video);
+    }
+
+    private void doLaunchCapture(boolean video) {
+        Intent capture = new Intent(video ? MediaStore.ACTION_VIDEO_CAPTURE : MediaStore.ACTION_IMAGE_CAPTURE);
+        try {
+            startActivityForResult(capture, video ? REQ_CAPTURE_VID : REQ_CAPTURE_IMG);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "No camera app found on this device", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        if (requestCode == PERM_MIC) {
+            boolean pending = pendingMicTest;
+            pendingMicTest = false;
+            if (granted) {
+                Toast.makeText(this, "Microphone allowed ✓", Toast.LENGTH_SHORT).show();
+                if (pending) startMicTest();
+            } else {
+                Toast.makeText(this, "Microphone denied — allow it in Android Settings → Apps → TinyHero → Permissions to use voice notes/calls. Text and files still work.", Toast.LENGTH_LONG).show();
+            }
+        } else if (requestCode == PERM_CAMERA) {
+            if (granted) doLaunchCapture(pendingCaptureVideo);
+            else Toast.makeText(this, "Camera denied — allow it in Android Settings → Apps → TinyHero → Permissions, or just use your normal camera app and Share → TinyHero.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK) return;
+        if (requestCode == REQ_CAPTURE_IMG && data != null && data.getExtras() != null) {
+            Object bmp = data.getExtras().get("data");
+            if (bmp instanceof android.graphics.Bitmap) {
+                ImageView preview = new ImageView(this);
+                preview.setImageBitmap((android.graphics.Bitmap) bmp);
+                preview.setAdjustViewBounds(true);
+                new AlertDialog.Builder(this)
+                        .setTitle("Photo captured ✓")
+                        .setView(preview)
+                        .setMessage("This thumbnail is from your camera app. To send the full photo into TinyHero, use Share → TinyHero from your gallery.")
+                        .setPositiveButton("OK", null)
+                        .show();
+            }
+        } else if (requestCode == REQ_CAPTURE_VID && data != null && data.getData() != null) {
+            final Uri videoUri = data.getData();
+            new AlertDialog.Builder(this)
+                    .setTitle("Video recorded ✓")
+                    .setMessage("Open the clip, or share it to TinyHero from your gallery/Videos app to send it into a chat.")
+                    .setPositiveButton("Open video", (d, w) -> {
+                        try { startActivity(new Intent(Intent.ACTION_VIEW, videoUri)); }
+                        catch (Exception e) { Toast.makeText(this, "No app can play this video", Toast.LENGTH_SHORT).show(); }
+                    })
+                    .setNegativeButton("Close", null)
+                    .show();
+        }
     }
 
     private void showAbout() {

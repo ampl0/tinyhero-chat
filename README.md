@@ -44,8 +44,8 @@ network on the device switched off** (localhost needs no network at all).
 
 ### 📱 Android app — the phone *is* the server
 
-Download **`TinyHero-v1.1.0.apk`** (≈5.5 MiB, Material 3 UI) from the
-[android-v1.0.0 release](https://github.com/ampl0/tinyhero-chat/releases/tag/android-v1.1.0),
+Download **`TinyHero-v1.2.0.apk`** (≈5.4 MiB, Material 3 UI) from the
+[android-v1.0.0 release](https://github.com/ampl0/tinyhero-chat/releases/tag/android-v1.2.0),
 install it, tap **Start server**, and scan the QR on your PC. The app embeds
 the same server + chat UI (native control screen with addresses/QR, chat in a
 WebView, files on the phone). Build it yourself from [`android/`](android/README.md):

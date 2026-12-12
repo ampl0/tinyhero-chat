@@ -34,7 +34,7 @@ public class Store {
     }
 
     private final File stateFile;
-    public final File filesRoot;
+    public volatile File filesRoot;
     private JSONObject roomsObj = new JSONObject(); // id -> room object
     private int seq = 0;
     private final List<JSONObject> eventLog = new ArrayList<>();
@@ -46,6 +46,13 @@ public class Store {
         this.filesRoot = filesRoot;
         if (!filesRoot.exists()) filesRoot.mkdirs();
         load();
+    }
+
+    /** Switch the shared-files root live (Settings folder picker / public storage). */
+    public synchronized void setFilesRoot(File newRoot) {
+        if (newRoot == null) return;
+        if (!newRoot.exists()) newRoot.mkdirs();
+        this.filesRoot = newRoot;
     }
 
     // ---------- persistence ----------

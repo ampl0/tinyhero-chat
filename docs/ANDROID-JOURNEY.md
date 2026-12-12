@@ -154,3 +154,48 @@ Chromium-proven from v1.0's desktop/mobile rung.
 - `pd-click` address row (360,1125): modal window added in guest log.
 - Local kit-copy patches used (harness only): pd-click quoting fix, 25 s
   settle, MangoHud-off exports.
+
+---
+
+## v1.2.0 — welcome/mic/files/share round
+
+Feedback: *"Welcome message doesn't go away, covers the chat. Mic permission
+waits then errors and the error stays. Browser blocks mic/camera somehow.
+Give in-app camera/mic access. File browser of the phone, publicly
+accessible with permission. Share files to TinyHero and get a download URL.
+First page is messy — give a big Start button."*
+
+- **Welcome**: first-run modal `<dialog>` removed from the shared web UI.
+  A name is auto-generated (editable anytime in the sidebar), with a short
+  auto-dismissing toast (Change-name action). Verified by the browser shoot
+  (13/13) re-run against the new flow.
+- **Mic permission that waits**: Android `ChatActivity` pre-requests mic
+  permission with a rationale dialog *before* the page can race it; the web
+  side retries `getUserMedia` (3 attempts, permission-state aware) and shows
+  only auto-dismissing snackbars — no stuck modal error. Main-screen
+  **Mic test** (record→play back), **Camera** and **Video** quick actions
+  give native, browser-independent access, each with its own rationale +
+  permission flow.
+- **Big Start button**: hero buttons restacked full-width — 72dp primary
+  Start/Stop dominates the first screen (guest-verified tap → Running).
+- **Phone files**: shared root is selectable in Settings — private app
+  folder (default), **whole phone storage** (Android all-files access via
+  system settings), or a **chosen folder** (SAF tree picker, persisted URI
+  permission, document-id→path conversion in pure `FileRootUtil`, JVM-tested).
+  Root switches live (`Store.setFilesRoot`); the file manager + uploads use
+  it immediately. `MANAGE_EXTERNAL_STORAGE` is declared for the sideload
+  grant flow — store builds would need the Play all-files declaration policy.
+- **Share to TinyHero**: `ShareActivity` (ACTION_SEND/SEND_MULTIPLE) copies
+  shared files into the shared root, starts the server if needed, and shows
+  the LAN download URL + QR with Copy/Share/Open actions. Honest scope:
+  "anywhere" = anywhere on the same Wi-Fi/hotspot/VPN network — a phone
+  behind carrier NAT cannot mint a public-internet URL without a relay,
+  and none is faked here.
+- **Insecure-context help that doesn't block**: dismissible chat banner
+  (Connect steps) replaces the old modal error dialog for browser mic/camera.
+
+Guest evidence (v1.2): `pd-fast` renders the stacked hero (big Start,
+Phone-access card); `pd-click` Start → *Running*; `pd-click` Port/Settings →
+Settings screen. Mic-test tapped flow and ShareActivity intent delivery are
+not exercisable headlessly (no intent injection; recorder needs hardware) —
+stated limits, code paths reviewed + permission flows shared with the chat.

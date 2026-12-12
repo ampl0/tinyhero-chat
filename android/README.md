@@ -4,10 +4,13 @@ The phone **is** the server. Install the APK, tap **Start server**, scan the
 QR (or open the address) on your PC — the same TinyHero chat & file sharing
 runs entirely from this phone, fully offline.
 
-- **≈5.5 MiB APK (5,735,013 B)**, Material 3 UI (AndroidX) over a dependency-free Java server core, min Android 7 (API 24)
+- **≈5.4 MiB APK (5,700,617 B)**, Material 3 UI (AndroidX) over a dependency-free Java server core, min Android 7 (API 24)
 - Material 3 control screen: hero server card, tappable address rows (QR modal with Open/Share/Copy + reachability test), toolbar Settings/Share/About
 - Settings: custom server port (e.g. 4444 — saved, validated, server restarts on it), auto-start, VPN bypass, open-in-app/browser, theme
 - Embedded Java server (`TinyServer`) serving the identical web UI as the desktop `server.py`
+- **Share to TinyHero** (share sheet): send any file from any app into TinyHero and get a scannable LAN download link + QR
+- **Phone files**: share the app folder, a chosen folder (SAF picker), or whole phone storage (all-files access) as the file-manager root
+- Mic test / Camera / Video quick actions on the main screen
 - Chat UI opens in a WebView on `127.0.0.1` (a secure context, so voice notes/calls work with mic permission), with file uploads + downloads to system Downloads
 - Chats persist on the phone (`tinyhero.json`); shared files live in the app's `files/shared-files`
 

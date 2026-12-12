@@ -58,6 +58,9 @@ public class ChatActivity extends AppCompatActivity {
     private PermissionRequest pendingPermissionRequest;
     private String targetUrl;
     private boolean pageFinished = false;
+    private boolean openFilesExtra = false;
+    private boolean filesViewApplied = false;
+    private static final int REQ_PRE_PERMISSIONS = 78;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable watchdog = () -> {
         if (!pageFinished && errorCard != null && errorCard.getVisibility() != View.VISIBLE) {
@@ -129,6 +132,7 @@ public class ChatActivity extends AppCompatActivity {
             return;
         }
         targetUrl = "http://127.0.0.1:" + server.getPort() + "/";
+        openFilesExtra = getIntent().getBooleanExtra("open_files", false);
 
         webView = findViewById(R.id.webview);
         webView.getSettings().setJavaScriptEnabled(true);
@@ -152,6 +156,10 @@ public class ChatActivity extends AppCompatActivity {
                 handler.removeCallbacks(watchdog);
                 if (loadProgress != null) loadProgress.setVisibility(View.GONE);
                 if (errorCard != null) errorCard.setVisibility(View.GONE);
+                if (openFilesExtra && !filesViewApplied) {
+                    filesViewApplied = true;
+                    view.evaluateJavascript("if(window.setView)window.setView('files');", null);
+                }
             }
 
             @Override
@@ -226,6 +234,22 @@ public class ChatActivity extends AppCompatActivity {
         });
 
         webView.loadUrl(targetUrl);
+        maybePreRequestMicrophone();
+    }
+
+    /** Pre-grant mic permission so getUserMedia inside the page never races a
+     *  permission prompt (the old "wait, then error" failure). */
+    private void maybePreRequestMicrophone() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) return;
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Allow microphone?")
+                .setMessage("Voice notes and calls in TinyHero need the microphone. "
+                        + "Android will ask right after this — tap Allow there. "
+                        + "Nothing is recorded unless you tap record/call in the chat.")
+                .setPositiveButton("Allow microphone", (d, w) ->
+                        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_PRE_PERMISSIONS))
+                .setNegativeButton("Not now", null)
+                .show();
     }
 
     private void showError(String title, String message) {
@@ -309,6 +333,14 @@ public class ChatActivity extends AppCompatActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_PRE_PERMISSIONS) {
+            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            Toast.makeText(this, granted
+                    ? "Microphone allowed ✓ — voice notes & calls are ready"
+                    : "Microphone not allowed — text/files still work. Allow anytime in Android Settings → Apps → TinyHero → Permissions.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
         if (requestCode != REQ_PERMISSIONS || pendingPermissionRequest == null) return;
         PermissionRequest request = pendingPermissionRequest;
         pendingPermissionRequest = null;

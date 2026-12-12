@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit;
  * ServerSocket, SSE + polling fallback, streaming uploads/downloads.
  */
 public class TinyServer {
-    public static final String VERSION = "1.1.0";
+    public static final String VERSION = "1.2.0";
     static final int MAX_JSON = 1024 * 1024;
 
     static final String ICON_SVG =
@@ -91,7 +91,7 @@ public class TinyServer {
             html = bos.toByteArray();
         }
         File base = ctx.getFilesDir();
-        TinyServer server = new TinyServer(html, new File(base, "tinyhero.json"), new File(base, "shared-files"));
+        TinyServer server = new TinyServer(html, new File(base, "tinyhero.json"), AndroidFileRoots.resolve(ctx));
         try {
             server.connMgr = (android.net.ConnectivityManager)
                     ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -155,6 +155,12 @@ public class TinyServer {
     public boolean isRunning() { return running && serverSocket != null; }
     public int getPort() { return port; }
     public Store getStore() { return store; }
+
+    /** Point the file manager + uploads at a new shared folder (live, no restart). */
+    public void configureFilesRoot(File root) {
+        store.setFilesRoot(root);
+        store.broadcastFiles();
+    }
 
     private void acceptLoop() {
         while (running) {
