@@ -33,6 +33,17 @@ public final class IpUtil {
         return 10;
     }
 
+    static String kindOf(String ip, String iface) {
+        String f = iface == null ? "" : iface.toLowerCase();
+        if (f.startsWith("tun") || f.startsWith("ppp") || f.startsWith("wg") || f.contains("ipsec")) {
+            return "VPN tunnel — other LAN devices usually cannot reach this";
+        }
+        if (f.startsWith("rmnet") || f.startsWith("ccmni") || f.startsWith("pdmt") || f.startsWith("rmnet")) {
+            return "mobile data — carrier NAT may block inbound";
+        }
+        return kindOf(ip);
+    }
+
     static String kindOf(String ip) {
         if (ip.startsWith("169.254.")) return "link-local (hotspot / cable)";
         if (ip.startsWith("100.")) return "overlay / VPN";
@@ -43,6 +54,7 @@ public final class IpUtil {
     /** All non-loopback IPv4 addresses, best first. */
     public static List<Addr> list() {
         LinkedHashSet<String> ips = new LinkedHashSet<>();
+        java.util.Map<String, String> ifaceKinds = new java.util.LinkedHashMap<>();
         try {
             Enumeration<NetworkInterface> ifs = NetworkInterface.getNetworkInterfaces();
             while (ifs != null && ifs.hasMoreElements()) {
@@ -51,13 +63,17 @@ public final class IpUtil {
                 while (addrs.hasMoreElements()) {
                     InetAddress a = addrs.nextElement();
                     if (a instanceof Inet4Address && !a.isLoopbackAddress()) {
-                        ips.add(a.getHostAddress());
+                        String ip = a.getHostAddress();
+                        if (ip != null && !ifaceKinds.containsKey(ip)) {
+                            ifaceKinds.put(ip, kindOf(ip, ni.getName()));
+                        }
+                        ips.add(ip);
                     }
                 }
             }
         } catch (Exception ignored) {}
         List<Addr> out = new ArrayList<>();
-        for (String ip : ips) out.add(new Addr(ip, kindOf(ip)));
+        for (String ip : ips) out.add(new Addr(ip, ifaceKinds.getOrDefault(ip, kindOf(ip))));
         out.sort((a, b) -> Integer.compare(score(b.ip), score(a.ip)));
         return out;
     }

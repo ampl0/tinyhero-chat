@@ -35,5 +35,12 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:label="TinyHero Chat"
             android:exported="false" />
+
+        <activity
+            android:name=".SettingsActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:label="Settings"
+            android:parentActivityName=".MainActivity"
+            android:exported="false" />
     </application>
 </manifest>

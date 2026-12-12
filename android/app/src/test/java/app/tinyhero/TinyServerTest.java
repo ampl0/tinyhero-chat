@@ -72,10 +72,17 @@ public class TinyServerTest {
     }
 
     @Test
+    public void indexServed() throws Exception {
+        String[] r = req("GET", "/", null);
+        assertEquals("200", r[0]);
+        assertTrue(r[1].contains("<html>tiny</html>"));
+    }
+
+    @Test
     public void healthAndState() throws Exception {
         JSONObject h = reqJson("GET", "/api/health", null);
         assertTrue(h.getBoolean("ok"));
-        assertEquals("1.0.0", h.getString("version"));
+        assertEquals(TinyServer.VERSION, h.getString("version"));
         JSONObject st = reqJson("GET", "/api/state", null);
         assertEquals("general", st.getJSONArray("rooms").getJSONObject(0).getString("id"));
     }

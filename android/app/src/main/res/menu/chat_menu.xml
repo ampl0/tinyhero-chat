@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_refresh"
+        android:icon="@drawable/ic_refresh"
+        android:title="Refresh"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_open_browser"
+        android:icon="@drawable/ic_open"
+        android:title="Open in browser"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_copy_url"
+        android:title="Copy address"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_share_url"
+        android:title="Share address"
+        app:showAsAction="never" />
+</menu>

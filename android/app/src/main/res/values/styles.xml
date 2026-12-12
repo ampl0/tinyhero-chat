@@ -1,12 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:colorPrimary">@color/th_primary</item>
-        <item name="android:colorAccent">@color/th_primary</item>
-        <item name="android:statusBarColor">@color/th_surface</item>
-        <item name="android:navigationBarColor">@color/th_surface</item>
-        <item name="android:windowLightStatusBar">true</item>
+    <!-- Material 3 DayNight: follows system by default; Settings can force
+         light/dark via AppCompatDelegate night modes. -->
+    <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/th_primary</item>
+        <item name="colorOnPrimary">@color/th_on_primary</item>
+        <item name="colorPrimaryContainer">@color/th_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/th_on_primary_container</item>
+        <item name="colorSecondaryContainer">@color/th_primary_container</item>
+        <item name="colorOnSecondaryContainer">@color/th_on_primary_container</item>
+        <item name="colorSurface">@color/th_surface</item>
+        <item name="colorOnSurface">@color/th_on_surface</item>
+        <item name="colorSurfaceVariant">@color/th_surface_container</item>
+        <item name="colorOnSurfaceVariant">@color/th_on_surface_variant</item>
+        <item name="colorOutline">@color/th_outline</item>
+        <item name="colorOutlineVariant">@color/th_outline_variant</item>
+        <item name="colorError">@color/th_error</item>
         <item name="android:windowBackground">@color/th_surface</item>
-        <item name="android:fontFamily">sans</item>
     </style>
 </resources>

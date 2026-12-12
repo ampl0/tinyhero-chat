@@ -92,10 +92,16 @@ verification, exactly like the kit's rung-4 rule.
 | `pd-doctor.sh` (static) | *launches on ART*; warns no WebView provider hosted in lite guest |
 | `pd-fast.sh --tabs 0` | first frame renders; OCR proof (*Server stopped* + addresses); log clean; UI asset installed (97,509 B) |
 | `pd-click.sh --x 360 --y 613` (`Start server`) | downstream flip to *● Server running — port 8787* in after-frame |
-| Host JVM (`TinyServerTest` + `QrCodeTest`) | **7/7 pass** (API/SSE/upload/flow + QR golden) |
-| APK size | 124,727 B (≈122 KiB) debug, framework-only, minSdk 24 |
+| Host JVM (`TinyServerTest` + `QrCodeTest`) | **8/8 pass** (API/SSE/upload/flow/index + QR golden) |
+| APK size | 5,735,013 B (≈5.5 MiB) debug with AndroidX/Material 3, minSdk 24 |
 
-Chat WebView itself is not exercised in the lite guest (no WebView provider);
+WebView provider fix (v1.1): the provider APK was already in the runtime —
+it only needed `chmod 444` (writable-DEX rejection) + the four
+`PENGUDROID_WEBVIEW*` flags + SwiftShader switches. After that: provider
+verified/installed, Chromium loads, `ChatActivity` launches in-guest
+(launch log + window-root evidence). The guest's GL frame dump only captures
+the main surface, so the chat/dialog surfaces can't be screenshot-proven
+there — see `ANDROID-JOURNEY.md` §v1.1. Chat WebView itself is not visually exercised in the lite guest;
 it degrades gracefully there and runs on real devices. Details and harness
 bugs found (pd-click quoting, click-text rect offset): `ANDROID-JOURNEY.md`.
 

@@ -4,8 +4,9 @@ The phone **is** the server. Install the APK, tap **Start server**, scan the
 QR (or open the address) on your PC — the same TinyHero chat & file sharing
 runs entirely from this phone, fully offline.
 
-- **≈122 KiB APK (124,727 B)**, framework-only (no AndroidX, no dependencies), min Android 7 (API 24)
-- Native control screen: start/stop, every local address (Wi-Fi/hotspot/VPN/USB), native QR code
+- **≈5.5 MiB APK (5,735,013 B)**, Material 3 UI (AndroidX) over a dependency-free Java server core, min Android 7 (API 24)
+- Material 3 control screen: hero server card, tappable address rows (QR modal with Open/Share/Copy + reachability test), toolbar Settings/Share/About
+- Settings: custom server port (e.g. 4444 — saved, validated, server restarts on it), auto-start, VPN bypass, open-in-app/browser, theme
 - Embedded Java server (`TinyServer`) serving the identical web UI as the desktop `server.py`
 - Chat UI opens in a WebView on `127.0.0.1` (a secure context, so voice notes/calls work with mic permission), with file uploads + downloads to system Downloads
 - Chats persist on the phone (`tinyhero.json`); shared files live in the app's `files/shared-files`
@@ -24,7 +25,7 @@ cd android
 # needs JDK 17+ and Android SDK platform 34 + build-tools 34
 # (sdkmanager "platforms;android-34" "build-tools;34.0.0"; write sdk.dir in local.properties)
 ./gradlew :app:assembleDebug :app:testDebugUnitTest
-# APK: app/build/outputs/apk/debug/app-debug.apk  (~122 KiB)
+# APK: app/build/outputs/apk/debug/app-debug.apk  (~5.5 MiB with Material)
 ```
 
 ## Test (the pengudroid-fast-test-kit ladder)
@@ -41,13 +42,40 @@ scripts/pd-fast.sh app/build/outputs/apk/debug/app-debug.apk --tabs 0 --out /tmp
 scripts/pd-click.sh app/build/outputs/apk/debug/app-debug.apk --x 360 --y 613 --out /tmp/shots-click
 ```
 
+### WebView provider in PenguDroid (complete-support fix)
+
+The lite guest runtime already contains `com.android.webview` 145, but ART
+rejects it because GSI extraction leaves it mode 0644 ("Writable dex file …
+is not allowed"). One-time fix per runtime prepare, as `pengu`:
+
+```bash
+sudo -u pengu chmod 444 ~/.cache/pengudroid/runtime/android17-x86_64/system/product/app/webview/webview.apk
+# persistent per-app flags (no kit patching):
+cat >> ~/.local/share/pengudroid/prefixes/app.tinyhero/pengudroid.env <<'EOF'
+PENGUDROID_WEBVIEW=1
+PENGUDROID_WEBVIEW_SINGLE_PROCESS=1
+PENGUDROID_WEBVIEW_SOFTWARE=1
+PENGUDROID_FRAMEWORK_LOOPER=1
+EOF
+```
+
+For launches, also export
+`PENGUDROID_WEBVIEW_SWITCHES="disable-gpu;enable-unsafe-swiftshader;use-angle=swiftshader"`
+ — without them Chromium FATALs in libEGL (`ro.hardware.egl` empty in the
+guest); with them the provider installs and Chromium initializes. `pd-doctor`
+will still print `[MISSING] WebView` (hard-coded static warning) — ignore it
+and trust launch-log milestones (`webview: verified provider package …`).
+Re-run the chmod after any runtime re-prepare. Full story:
+`../docs/ANDROID-JOURNEY.md` §v1.1.
+
 Notes from actually running this (details in `../docs/ANDROID-JOURNEY.md`):
 
-- `pd-doctor` verdict: *launches on ART*; warns WebView provider is missing —
-  true inside the lite guest runtime (no hosted WebView provider). The main
-  screen is native and renders there; `ChatActivity` degrades gracefully
-  instead of crashing where no provider exists. On a real phone (provider
-  present) the chat WebView works normally.
+- `pd-doctor` verdict: *launches on ART*; its `[MISSING] WebView` line is a
+  hard-coded static warning — with the chmod/flags above the provider *does*
+  load in the guest (Chromium initializes, `ChatActivity` launches; the
+  guest frame dump just can't capture WebView/dialog surfaces). Where no
+  provider exists at all, `ChatActivity` degrades gracefully instead of
+  crashing. On a real phone the chat WebView works normally.
 - `pd-click.sh` in the kit currently has the known quoting bug
   (`setsid './$(basename …)'` literal) — use pd-fast's quoting form, allow a
   settle delay before reading the after-frame, and prefer a **coordinate**

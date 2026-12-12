@@ -1,43 +1,72 @@
 package app.tinyhero;
 
 import android.Manifest;
-import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
 import android.webkit.CookieManager;
-import android.webkit.DownloadListener;
 import android.webkit.PermissionRequest;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Full-screen WebView hosting the TinyHero chat UI from the embedded server
- * (http://127.0.0.1:<port>/ — a secure context on Android, so mic/camera
- * work here with runtime permissions). Supports file uploads (attach menu),
- * downloads to the system Downloads folder, and back-button navigation.
+ * Chat screen (WebView over the embedded server on 127.0.0.1).
+ * Never a dead white screen: loading progress, a watchdog, and an error card
+ * with Retry / Open-in-browser / Copy-address if the page can't load
+ * (missing WebView provider, renderer death, server stopped, …).
+ * Supports file uploads, mic/camera permission prompts, and downloads.
  */
-public class ChatActivity extends Activity {
+public class ChatActivity extends AppCompatActivity {
     private static final int REQ_FILE_CHOOSER = 1001;
     private static final int REQ_PERMISSIONS = 77;
+    private static final long LOAD_WATCHDOG_MS = 12000;
 
     private WebView webView;
+    private LinearProgressIndicator loadProgress;
+    private MaterialCardView errorCard;
+    private TextView errorTitle;
+    private TextView errorText;
     private ValueCallback<Uri[]> filePathCallback;
     private PermissionRequest pendingPermissionRequest;
+    private String targetUrl;
+    private boolean pageFinished = false;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable watchdog = () -> {
+        if (!pageFinished && errorCard != null && errorCard.getVisibility() != View.VISIBLE) {
+            showError("Still loading…",
+                    "The chat screen didn't finish loading from the built-in server.\n\n"
+                            + "Address: " + targetUrl + "\n\n"
+                            + "Try Retry, or open it in your browser instead.");
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,36 +74,103 @@ public class ChatActivity extends Activity {
         try {
             setContentView(R.layout.activity_chat);
         } catch (Exception e) {
-            // Devices/headless runtimes without a WebView provider: degrade, never crash.
-            android.widget.TextView tv = new android.widget.TextView(this);
-            tv.setText("WebView is not available on this device/editor.\n"
-                    + "Open TinyHero in your browser instead: the server is still running "
-                    + "(see the main screen address).");
-            tv.setPadding(48, 48, 48, 48);
+            // No WebView provider (bare devices / lite emulators): degrade, never crash.
+            TextView tv = new TextView(this);
+            tv.setText("WebView is not available on this device.\n\n"
+                    + "Open TinyHero in your browser instead: start the server on the "
+                    + "main screen and use its address there.");
+            tv.setPadding(56, 56, 56, 56);
             tv.setTextSize(17);
             setContentView(tv);
             return;
         }
 
         TinyServer server = ((TinyHeroApp) getApplication()).getServer();
+        Toolbar toolbar = findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
+        toolbar.setNavigationOnClickListener(v -> {
+            if (webView != null && webView.canGoBack()) webView.goBack();
+            else finish();
+        });
+        toolbar.inflateMenu(R.menu.chat_menu);
+        toolbar.setOnMenuItemClickListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.action_refresh) {
+                retryLoad();
+                return true;
+            }
+            if (id == R.id.action_open_browser) {
+                openInBrowser();
+                return true;
+            }
+            if (id == R.id.action_copy_url) {
+                copyText(targetUrl);
+                return true;
+            }
+            if (id == R.id.action_share_url) {
+                shareUrl();
+                return true;
+            }
+            return false;
+        });
+
+        loadProgress = findViewById(R.id.loadProgress);
+        errorCard = findViewById(R.id.errorCard);
+        errorTitle = findViewById(R.id.errorTitle);
+        errorText = findViewById(R.id.errorText);
+        findViewById(R.id.retryBtn).setOnClickListener(v -> retryLoad());
+        findViewById(R.id.openBrowserBtn).setOnClickListener(v -> openInBrowser());
+        findViewById(R.id.copyUrlBtn).setOnClickListener(v -> copyText(targetUrl));
+
         if (!server.isRunning()) {
-            Toast.makeText(this, "Start the server first", Toast.LENGTH_LONG).show();
-            finish();
+            targetUrl = "http://127.0.0.1:" + Prefs.getPort(this) + "/";
+            showError("Server isn't running",
+                    "Start it from the main screen, then tap Retry.\n\nAddress: " + targetUrl);
             return;
         }
-        int port = server.getPort();
+        targetUrl = "http://127.0.0.1:" + server.getPort() + "/";
 
         webView = findViewById(R.id.webview);
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
         webView.getSettings().setMediaPlaybackRequiresUserGesture(false);
         webView.getSettings().setAllowFileAccess(false);
+        webView.getSettings().setLoadsImagesAutomatically(true);
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                pageFinished = false;
+                if (loadProgress != null) loadProgress.setVisibility(View.VISIBLE);
+                if (errorCard != null) errorCard.setVisibility(View.GONE);
+                handler.removeCallbacks(watchdog);
+                handler.postDelayed(watchdog, LOAD_WATCHDOG_MS);
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                pageFinished = true;
+                handler.removeCallbacks(watchdog);
+                if (loadProgress != null) loadProgress.setVisibility(View.GONE);
+                if (errorCard != null) errorCard.setVisibility(View.GONE);
+            }
+
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request != null && request.isForMainFrame()) {
-                    Toast.makeText(ChatActivity.this,
-                            "Could not load TinyHero — is the server running?", Toast.LENGTH_LONG).show();
+                    String desc = error != null && error.getDescription() != null
+                            ? error.getDescription().toString() : "Unknown error";
+                    showError("Couldn’t load the chat",
+                            desc + "\n\nAddress: " + targetUrl
+                                    + "\n\nIs the server still running? Try Retry, or open it in your browser.");
+                }
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse errorResponse) {
+                if (request != null && request.isForMainFrame() && errorResponse != null
+                        && errorResponse.getStatusCode() >= 400) {
+                    showError("Server returned HTTP " + errorResponse.getStatusCode(),
+                            "Address: " + targetUrl + "\n\nTry Retry, or open it in your browser instead.");
                 }
             }
         });
@@ -115,10 +211,10 @@ public class ChatActivity extends Activity {
                 String cookies = CookieManager.getInstance().getCookie(url);
                 if (cookies != null) req.addRequestHeader("Cookie", cookies);
                 req.setMimeType(mimeType);
-                req.setTitle(URLUtil.guessFileName(url, contentDisposition, mimeType));
+                String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
+                req.setTitle(fileName);
                 req.setDescription("TinyHero download");
-                req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,
-                        URLUtil.guessFileName(url, contentDisposition, mimeType));
+                req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
                 req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                 req.setAllowedOverMetered(true);
                 DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
@@ -129,7 +225,59 @@ public class ChatActivity extends Activity {
             }
         });
 
-        webView.loadUrl("http://127.0.0.1:" + port + "/");
+        webView.loadUrl(targetUrl);
+    }
+
+    private void showError(String title, String message) {
+        if (errorCard == null) return;
+        if (loadProgress != null) loadProgress.setVisibility(View.GONE);
+        errorTitle.setText(title);
+        errorText.setText(message);
+        errorCard.setVisibility(View.VISIBLE);
+    }
+
+    private void hideError() {
+        if (errorCard != null) errorCard.setVisibility(View.GONE);
+    }
+
+    private void retryLoad() {
+        if (webView == null) {
+            recreate();
+            return;
+        }
+        hideError();
+        pageFinished = false;
+        if (loadProgress != null) loadProgress.setVisibility(View.VISIBLE);
+        handler.removeCallbacks(watchdog);
+        handler.postDelayed(watchdog, LOAD_WATCHDOG_MS);
+        String current = webView.getUrl();
+        if (current == null || current.equals("about:blank")) webView.loadUrl(targetUrl);
+        else webView.reload();
+    }
+
+    private void openInBrowser() {
+        String url = targetUrl != null ? targetUrl : "http://127.0.0.1:" + Prefs.getPort(this) + "/";
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "No browser found on this device", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void copyText(String text) {
+        if (text == null) return;
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("TinyHero URL", text));
+        Toast.makeText(this, "Copied " + text, Toast.LENGTH_SHORT).show();
+    }
+
+    private void shareUrl() {
+        if (targetUrl == null) return;
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("text/plain");
+        send.putExtra(Intent.EXTRA_SUBJECT, "TinyHero address");
+        send.putExtra(Intent.EXTRA_TEXT, targetUrl);
+        startActivity(Intent.createChooser(send, "Share TinyHero address"));
     }
 
     private void handlePermissionRequest(PermissionRequest request) {
@@ -207,6 +355,7 @@ public class ChatActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        handler.removeCallbacks(watchdog);
         if (webView != null) {
             webView.destroy();
             webView = null;

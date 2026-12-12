@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit;
  * ServerSocket, SSE + polling fallback, streaming uploads/downloads.
  */
 public class TinyServer {
-    public static final String VERSION = "1.0.0";
+    public static final String VERSION = "1.1.0";
     static final int MAX_JSON = 1024 * 1024;
 
     static final String ICON_SVG =
@@ -51,13 +51,14 @@ public class TinyServer {
             + "\"description\":\"Chat and share files between your devices. Fully offline.\","
             + "\"icons\":[{\"src\":\"/icon.svg\",\"sizes\":\"any\",\"type\":\"image/svg+xml\",\"purpose\":\"any\"}]}";
 
+    // Android build: no service-worker shell. The app's own WebView reloads
+    // the page straight from this server every time, and a stale cached shell
+    // is a classic blank-screen trap — so the SW only cleans up + unregisters.
     static final String SW_JS =
-            "const CACHE='tinyhero-v1';"
-            + "self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.add('/')).then(()=>self.skipWaiting()));});"
-            + "self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});"
-            + "self.addEventListener('fetch',e=>{const u=new URL(e.request.url);"
-            + "if(u.pathname.startsWith('/api/')||u.pathname.startsWith('/files/'))return;"
-            + "if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).then(r=>{const copy=r.clone();caches.open(CACHE).then(c=>c.put('/',copy));return r;}).catch(()=>caches.match('/')));}});";
+            "self.addEventListener('install',e=>{self.skipWaiting();});"
+            + "self.addEventListener('activate',e=>{e.waitUntil(caches.keys()"
+            + ".then(ks=>Promise.all(ks.map(k=>caches.delete(k))))"
+            + ".then(()=>self.registration.unregister()));});";
 
     static final String INDEX_CSP =
             "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
@@ -70,6 +71,10 @@ public class TinyServer {
     private ExecutorService pool;
     private volatile boolean running = false;
     private int port = -1;
+    private android.net.ConnectivityManager connMgr;
+    private volatile boolean bypassVpn = true;
+
+    public void setBypassVpn(boolean v) { this.bypassVpn = v; }
 
     public TinyServer(byte[] indexHtml, File stateFile, File filesRoot) {
         this.indexHtml = indexHtml;
@@ -86,11 +91,18 @@ public class TinyServer {
             html = bos.toByteArray();
         }
         File base = ctx.getFilesDir();
-        return new TinyServer(html, new File(base, "tinyhero.json"), new File(base, "shared-files"));
+        TinyServer server = new TinyServer(html, new File(base, "tinyhero.json"), new File(base, "shared-files"));
+        try {
+            server.connMgr = (android.net.ConnectivityManager)
+                    ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+            server.bypassVpn = Prefs.getBypassVpn(ctx);
+        } catch (Exception ignored) {}
+        return server;
     }
 
     public synchronized int start(int preferredPort) {
         if (running) return port;
+        applyNetworkBinding();
         for (int p = preferredPort; p < preferredPort + 30; p++) {
             try {
                 ServerSocket ss = new ServerSocket();
@@ -115,8 +127,23 @@ public class TinyServer {
         return -1;
     }
 
+    private void applyNetworkBinding() {
+        if (connMgr == null) return;
+        try {
+            if (bypassVpn) {
+                android.net.Network n = NetworkUtil.findNonVpnNetwork(connMgr);
+                connMgr.bindProcessToNetwork(n); // null = unbind (system default)
+            } else {
+                connMgr.bindProcessToNetwork(null);
+            }
+        } catch (Exception ignored) {}
+    }
+
     public synchronized void stop() {
         running = false;
+        if (connMgr != null) {
+            try { connMgr.bindProcessToNetwork(null); } catch (Exception ignored) {}
+        }
         if (serverSocket != null) {
             try { serverSocket.close(); } catch (IOException ignored) {}
             serverSocket = null;
@@ -733,6 +760,8 @@ public class TinyServer {
         // strip the default when an override is supplied.
         if (extra != null && extra.containsKey("Content-Security-Policy")) {
             writeHeadCustom(out, status, ctype, body.length, extra, headOnly);
+            if (!headOnly) out.write(body);
+            out.flush();
             return;
         }
         writeHead(out, status, ctype, body.length, extra);
