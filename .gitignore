@@ -6,3 +6,4 @@ shared-files/*
 !shared-files/.gitkeep
 *.part
 .DS_Store
+dist/
