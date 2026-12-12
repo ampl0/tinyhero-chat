@@ -7,3 +7,7 @@ shared-files/*
 *.part
 .DS_Store
 dist/
+
+android/local.properties
+android/.gradle/
+**/build/

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="th_primary">#6750A4</color>
+    <color name="th_on_primary">#FFFFFF</color>
+    <color name="th_primary_container">#EADDFF</color>
+    <color name="th_on_primary_container">#22005D</color>
+    <color name="th_surface">#FEF7FF</color>
+    <color name="th_surface_container">#F3EDF7</color>
+    <color name="th_on_surface">#1D1B20</color>
+    <color name="th_on_surface_variant">#49454F</color>
+    <color name="th_outline_variant">#CAC4D0</color>
+    <color name="th_error">#B3261E</color>
+    <color name="th_ok">#146C2E</color>
+</resources>

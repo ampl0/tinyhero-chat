@@ -85,6 +85,20 @@ What *is* proven: identical code paths over loopback (a secure context, like
 Pixel-7-emulated layout/touch. Treat first real-device run as the remaining
 verification, exactly like the kit's rung-4 rule.
 
+## Android rung (pengudroid-fast-test-kit, `android/`)
+
+| Check | Result |
+|---|---|
+| `pd-doctor.sh` (static) | *launches on ART*; warns no WebView provider hosted in lite guest |
+| `pd-fast.sh --tabs 0` | first frame renders; OCR proof (*Server stopped* + addresses); log clean; UI asset installed (97,509 B) |
+| `pd-click.sh --x 360 --y 613` (`Start server`) | downstream flip to *● Server running — port 8787* in after-frame |
+| Host JVM (`TinyServerTest` + `QrCodeTest`) | **7/7 pass** (API/SSE/upload/flow + QR golden) |
+| APK size | 84.6 KB debug, framework-only, minSdk 24 |
+
+Chat WebView itself is not exercised in the lite guest (no WebView provider);
+it degrades gracefully there and runs on real devices. Details and harness
+bugs found (pd-click quoting, click-text rect offset): `ANDROID-JOURNEY.md`.
+
 ## Reproduce
 
 ```bash

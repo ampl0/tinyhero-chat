@@ -1,0 +1,34 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'app.tinyhero'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "app.tinyhero"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Framework only at runtime (no AndroidX) — tiny APK, fast headless tests.
+    // org.json is provided by the Android framework at runtime; the test
+    // dependency only lets the embedded-server test run on the host JVM.
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}

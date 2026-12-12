@@ -42,6 +42,16 @@ phone's camera — the chat opens in the phone browser. No app to install.
 On the PC the same page works at `http://127.0.0.1:8787/` — **even with every
 network on the device switched off** (localhost needs no network at all).
 
+### 📱 Android app — the phone *is* the server
+
+Download **`TinyHero-v1.0.0.apk`** (85 KB) from the
+[android-v1.0.0 release](https://github.com/ampl0/tinyhero-chat/releases/tag/android-v1.0.0),
+install it, tap **Start server**, and scan the QR on your PC. The app embeds
+the same server + chat UI (native control screen with addresses/QR, chat in a
+WebView, files on the phone). Build it yourself from [`android/`](android/README.md):
+`cd android && ./gradlew :app:assembleDebug`. Tested headlessly with the
+PenguDroid fast-test-kit — see [`docs/ANDROID-JOURNEY.md`](docs/ANDROID-JOURNEY.md).
+
 ## ✨ What it does
 
 - 💬 **Live chat** — multiple chats you can create/delete, synced instantly
@@ -152,6 +162,7 @@ run.bat / run.ps1 / run.sh   one-click launchers
 shared-files/        your files (created on first run)
 tinyhero.json        chats database (created on first run)
 tests/               integration tests
+android/             Android app (embedded Java server; phone = server)
 tools/               shoot.py (browser E2E), make_promos.py
 docs/                journey, architecture, testing, UI audit, screenshots
 ```
