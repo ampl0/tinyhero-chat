@@ -4,7 +4,7 @@ The phone **is** the server. Install the APK, tap **Start server**, scan the
 QR (or open the address) on your PC — the same TinyHero chat & file sharing
 runs entirely from this phone, fully offline.
 
-- **84 KB APK**, framework-only (no AndroidX, no dependencies), min Android 7 (API 24)
+- **≈122 KiB APK (124,727 B)**, framework-only (no AndroidX, no dependencies), min Android 7 (API 24)
 - Native control screen: start/stop, every local address (Wi-Fi/hotspot/VPN/USB), native QR code
 - Embedded Java server (`TinyServer`) serving the identical web UI as the desktop `server.py`
 - Chat UI opens in a WebView on `127.0.0.1` (a secure context, so voice notes/calls work with mic permission), with file uploads + downloads to system Downloads
@@ -24,7 +24,7 @@ cd android
 # needs JDK 17+ and Android SDK platform 34 + build-tools 34
 # (sdkmanager "platforms;android-34" "build-tools;34.0.0"; write sdk.dir in local.properties)
 ./gradlew :app:assembleDebug :app:testDebugUnitTest
-# APK: app/build/outputs/apk/debug/app-debug.apk  (~85 KB)
+# APK: app/build/outputs/apk/debug/app-debug.apk  (~122 KiB)
 ```
 
 ## Test (the pengudroid-fast-test-kit ladder)

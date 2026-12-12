@@ -6,7 +6,7 @@ Ask: “I want Android app bro.” The desktop TinyHero is a server + web UI, so
 the Android app makes the **phone the server**: a tiny native shell
 (start/stop, addresses, QR) around an embedded Java port of `server.py`,
 with the identical web UI served to the phone's own WebView and to any other
-device's browser. No AndroidX, no Gradle dependencies beyond AGP — 84.6 KB
+device's browser. No AndroidX, no Gradle dependencies beyond AGP — 124,727 B (≈122 KiB)
 debug APK, same philosophy as cleanvoice's framework-only app.
 
 ## What was built
