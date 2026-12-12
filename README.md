@@ -10,7 +10,7 @@ No internet. No account. No pip install. No cloud — ever.
 
 ![Python](https://img.shields.io/badge/python-3.8%2B-blue) ![Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen) ![Offline](https://img.shields.io/badge/offline-100%25-success) ![License](https://img.shields.io/badge/license-MIT-green)
 
-**⬇ Download:** [📱 Android APK v1.2.0](https://github.com/ampl0/tinyhero-chat/releases/tag/android-v1.2.0) · [🖥️ Desktop v1.0.0 (zip)](https://github.com/ampl0/tinyhero-chat/releases/tag/v1.0.0) · [All releases](https://github.com/ampl0/tinyhero-chat/releases)
+**⬇ Download:** [📱 Android APK v1.2.0](https://github.com/ampl0/tinyhero-chat/releases/tag/android-v1.2.1) · [🖥️ Desktop v1.0.0 (zip)](https://github.com/ampl0/tinyhero-chat/releases/tag/v1.0.0) · [All releases](https://github.com/ampl0/tinyhero-chat/releases)
 
 <img src="docs/promo/promo-1.jpg" width="300" alt="TinyHero on a phone, completely offline">
 <img src="docs/promo/promo-2.jpg" width="300" alt="TinyHero chats synced on desktop">
@@ -21,6 +21,15 @@ No internet. No account. No pip install. No cloud — ever.
 ## 📸 Screenshots
 
 <sub>Real captures from the app (PenguDroid guest + headless Chromium) — not mockups. Full set in [`docs/screenshots/`](docs/screenshots/).</sub>
+
+### 🎬 Promo video (46 s)
+
+<div align="center">
+<video src="https://github.com/ampl0/tinyhero-chat/releases/download/android-v1.2.1/tinyhero-promo.mp4" controls muted playsinline loop poster="docs/promo/promo-1.jpg" width="320">
+Your browser doesn't support embedded video — <a href="https://github.com/ampl0/tinyhero-chat/releases/download/android-v1.2.1/tinyhero-promo.mp4">watch the promo (MP4, 8.3 MB)</a>.
+</video>
+<br><sub>▶ <a href="https://github.com/ampl0/tinyhero-chat/releases/download/android-v1.2.1/tinyhero-promo.mp4">Watch the promo video</a> · cinecode pipeline: <code>tools/make_promo_video.py</code> + <code>tools/tts_en.py</code></sub>
+</div>
 
 ### 📱 Android app — the phone is the server (v1.2)
 
@@ -92,8 +101,8 @@ network on the device switched off** (localhost needs no network at all).
 
 ### 📱 Android app — the phone *is* the server
 
-Download **`TinyHero-v1.2.0.apk`** (≈5.4 MiB, Material 3 UI) from the
-[android-v1.0.0 release](https://github.com/ampl0/tinyhero-chat/releases/tag/android-v1.2.0),
+Download **`TinyHero-v1.2.1.apk`** (≈6.4 MiB, Material 3 UI) from the
+[android-v1.0.0 release](https://github.com/ampl0/tinyhero-chat/releases/tag/android-v1.2.1),
 install it, tap **Start server**, and scan the QR on your PC. The app embeds
 the same server + chat UI (native control screen with addresses/QR, chat in a
 WebView, files on the phone). Build it yourself from [`android/`](android/README.md):

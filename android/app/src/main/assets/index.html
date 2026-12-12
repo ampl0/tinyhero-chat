@@ -267,10 +267,10 @@ dialog p{color:var(--on-surface-var);margin:4px 0 14px}
 dialog .rowbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
 #lightbox{width:auto;max-width:94vw;padding:12px;text-align:center}
 #lightbox img{max-width:90vw;max-height:78vh;border-radius:14px}
-#snackbar{position:fixed;left:50%;transform:translate(-50%,140%);bottom:18px;z-index:120;
+#snackbar{position:fixed;left:50%;transform:translate(-50%,240%);visibility:hidden;pointer-events:none;transition:transform .25s ease,visibility 0s linear .25s;bottom:18px;z-index:120;
   background:#322f35;color:#f5eff7;padding:12px 18px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.35);
   max-width:min(92vw,520px);text-align:center;transition:transform .25s ease;font-size:14px}
-#snackbar.show{transform:translate(-50%,0)}
+#snackbar.show{transform:translate(-50%,0);visibility:visible;pointer-events:auto;transition:transform .25s ease}
 #lockOverlay{position:fixed;inset:0;z-index:200;background:var(--wallpaper);display:flex;align-items:center;justify-content:center;padding:20px}
 #lockOverlay .card{width:min(100%,380px);text-align:center;margin:0}
 #lockOverlay input{text-align:center;font-size:22px;letter-spacing:6px;margin:12px 0}

@@ -24,6 +24,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.media.MediaRecorder;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -47,6 +48,25 @@ import java.util.List;
 public class ChatActivity extends AppCompatActivity {
     private static final int REQ_FILE_CHOOSER = 1001;
     private static final int REQ_PERMISSIONS = 77;
+    private static final int REQ_NATIVE_MIC = 79;
+    private MediaRecorder recorder;
+    private java.io.File recordFile;
+    private android.app.Dialog recordDialog;
+    private TextView recordTimer;
+    private long recordStartMs = 0;
+    private final Runnable recordTicker = new Runnable() {
+        @Override public void run() {
+            if (recorder == null || recordTimer == null) return;
+            long elapsed = System.currentTimeMillis() - recordStartMs;
+            long sec = elapsed / 1000;
+            recordTimer.setText((sec / 60) + ":" + String.format(java.util.Locale.US, "%02d", sec % 60));
+            if (elapsed >= 120000) {
+                stopNativeRecording(true);
+                return;
+            }
+            handler.postDelayed(this, 500);
+        }
+    };
     private static final long LOAD_WATCHDOG_MS = 12000;
 
     private WebView webView;
@@ -98,6 +118,10 @@ public class ChatActivity extends AppCompatActivity {
         toolbar.inflateMenu(R.menu.chat_menu);
         toolbar.setOnMenuItemClickListener(item -> {
             int id = item.getItemId();
+            if (id == R.id.action_record_voice) {
+                startNativeRecordingFlow();
+                return true;
+            }
             if (id == R.id.action_refresh) {
                 retryLoad();
                 return true;
@@ -304,6 +328,132 @@ public class ChatActivity extends AppCompatActivity {
         startActivity(Intent.createChooser(send, "Share TinyHero address"));
     }
 
+    // ---------- native voice recording (no WebView/getUserMedia involved) ----------
+    private void startNativeRecordingFlow() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            showRecordDialog();
+            return;
+        }
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Allow microphone?")
+                .setMessage("Native voice recording needs the microphone permission. "
+                        + "Android will ask right after this — tap Allow there. "
+                        + "Recording only happens while this dialog is open.")
+                .setPositiveButton("Allow microphone", (d, w) ->
+                        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_NATIVE_MIC))
+                .setNegativeButton("Not now", null)
+                .show();
+    }
+
+    private void showRecordDialog() {
+        if (recorder != null) return;
+        View view = getLayoutInflater().inflate(R.layout.dialog_record, null);
+        recordTimer = view.findViewById(R.id.recordTimer);
+        androidx.appcompat.app.AlertDialog.Builder builder =
+                new androidx.appcompat.app.AlertDialog.Builder(this);
+        builder.setView(view);
+        builder.setCancelable(false);
+        recordDialog = builder.create();
+        view.findViewById(R.id.recordCancelBtn).setOnClickListener(v -> stopNativeRecording(false));
+        view.findViewById(R.id.recordSendBtn).setOnClickListener(v -> stopNativeRecording(true));
+        recordDialog.show();
+        startRecorderInternal();
+    }
+
+    private void startRecorderInternal() {
+        try {
+            recordFile = new java.io.File(getCacheDir(), "voice-" + System.currentTimeMillis() + ".m4a");
+            recorder = new MediaRecorder();
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+            recorder.setOutputFile(recordFile.getAbsolutePath());
+            recorder.prepare();
+            recorder.start();
+            recordStartMs = System.currentTimeMillis();
+            handler.postDelayed(recordTicker, 500);
+        } catch (Exception e) {
+            Toast.makeText(this, "Recording failed (" + e.getClass().getSimpleName()
+                    + ") — check microphone permission in Android Settings → Apps → TinyHero → Permissions.", Toast.LENGTH_LONG).show();
+            cleanupRecorder();
+            if (recordDialog != null && recordDialog.isShowing()) recordDialog.dismiss();
+            recordDialog = null;
+        }
+    }
+
+    private void cleanupRecorder() {
+        handler.removeCallbacks(recordTicker);
+        try { if (recorder != null) recorder.release(); } catch (Exception ignored) {}
+        recorder = null;
+    }
+
+    private void stopNativeRecording(boolean send) {
+        cleanupRecorder();
+        if (recordDialog != null && recordDialog.isShowing()) recordDialog.dismiss();
+        recordDialog = null;
+        java.io.File file = recordFile;
+        recordFile = null;
+        recordTimer = null;
+        if (!send || file == null || !file.exists() || file.length() == 0) {
+            if (file != null && file.exists()) file.delete();
+            return;
+        }
+        uploadNativeVoice(file);
+    }
+
+    private void uploadNativeVoice(java.io.File file) {
+        if (webView == null) return;
+        // Ask the page which room/name this device is chatting as, then upload
+        // through TinyServer's normal chat-upload endpoint (SSE delivers it live).
+        webView.evaluateJavascript(
+                "(()=>{try{return [localStorage.getItem('th_room')||'general',"
+                        + "localStorage.getItem('th_me_name')||'Guest',"
+                        + "localStorage.getItem('th_me_id')||''].join('|')}catch(e){return 'general|Guest|'}})()",
+                value -> {
+                    String room = "general", name = "Guest", id = "";
+                    try {
+                        Object parsed = new org.json.JSONTokener(value).nextValue();
+                        if (parsed instanceof String) {
+                            String[] parts = ((String) parsed).split("\\|", -1);
+                            if (parts.length > 0 && !parts[0].isEmpty()) room = parts[0];
+                            if (parts.length > 1 && !parts[1].isEmpty()) name = parts[1];
+                            if (parts.length > 2) id = parts[2];
+                        }
+                    } catch (Exception ignored) {}
+                    final String fRoom = room, fName = name, fId = id;
+                    new Thread(() -> {
+                        int code = -1;
+                        try {
+                            TinyServer server = ((TinyHeroApp) getApplication()).getServer();
+                            String qs = "?chat=1&room=" + java.net.URLEncoder.encode(fRoom, "UTF-8")
+                                    + "&userId=" + java.net.URLEncoder.encode(fId, "UTF-8")
+                                    + "&userName=" + java.net.URLEncoder.encode(fName, "UTF-8")
+                                    + "&name=" + java.net.URLEncoder.encode(file.getName(), "UTF-8")
+                                    + "&mime=audio%2Fmp4";
+                            java.net.HttpURLConnection conn = (java.net.HttpURLConnection)
+                                    new java.net.URL("http://127.0.0.1:" + server.getPort() + "/api/upload" + qs).openConnection();
+                            conn.setRequestMethod("POST");
+                            conn.setDoOutput(true);
+                            conn.setChunkedStreamingMode(8192);
+                            conn.setRequestProperty("Content-Type", "audio/mp4");
+                            try (java.io.InputStream in = new java.io.FileInputStream(file);
+                                 java.io.OutputStream out = conn.getOutputStream()) {
+                                byte[] buf = new byte[65536];
+                                int n;
+                                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                            }
+                            code = conn.getResponseCode();
+                            conn.disconnect();
+                        } catch (Exception ignored) {}
+                        final int fCode = code;
+                        runOnUiThread(() -> Toast.makeText(this,
+                                fCode >= 200 && fCode < 300 ? "Voice note sent ✓"
+                                        : "Voice upload failed (HTTP " + fCode + ") — is the server still running?",
+                                Toast.LENGTH_LONG).show());
+                    }, "tinyhero-voice-upload").start();
+                });
+    }
+
     private void handlePermissionRequest(PermissionRequest request) {
         List<String> granted = new ArrayList<>();
         List<String> needed = new ArrayList<>();
@@ -333,6 +483,12 @@ public class ChatActivity extends AppCompatActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_NATIVE_MIC) {
+            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (granted) showRecordDialog();
+            else Toast.makeText(this, "Microphone denied — allow it in Android Settings → Apps → TinyHero → Permissions. The chat mic button in the web UI needs it too.", Toast.LENGTH_LONG).show();
+            return;
+        }
         if (requestCode == REQ_PRE_PERMISSIONS) {
             boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
             Toast.makeText(this, granted
@@ -387,6 +543,8 @@ public class ChatActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        cleanupRecorder();
+        if (recordDialog != null && recordDialog.isShowing()) recordDialog.dismiss();
         handler.removeCallbacks(watchdog);
         if (webView != null) {
             webView.destroy();

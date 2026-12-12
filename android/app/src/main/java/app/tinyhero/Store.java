@@ -53,6 +53,68 @@ public class Store {
         if (newRoot == null) return;
         if (!newRoot.exists()) newRoot.mkdirs();
         this.filesRoot = newRoot;
+        cachedUsage = null;
+        cachedUsageAt = 0;
+        refreshUsageAsync();
+    }
+
+    // Cached storage totals: walking a whole-phone root on every /api/state
+    // call froze the chat UI for tens of seconds. Serve stale data instantly
+    // and refresh on a daemon thread at most every 30 s.
+    private JSONObject cachedUsage;
+    private long cachedUsageAt = 0;
+    private boolean computingUsage = false;
+
+    public JSONObject storageUsage() {
+        JSONObject cached;
+        synchronized (this) {
+            cached = cachedUsage;
+            boolean stale = cached == null || System.currentTimeMillis() - cachedUsageAt > 30000;
+            if (stale && !computingUsage) refreshUsageAsyncLocked();
+        }
+        if (cached != null) {
+            try { return new JSONObject(cached.toString()); } catch (JSONException ignored) { return cached; }
+        }
+        JSONObject zero = new JSONObject();
+        try { zero.put("bytes", 0); zero.put("files", 0); } catch (JSONException ignored) {}
+        return zero;
+    }
+
+    private void refreshUsageAsync() {
+        synchronized (this) { refreshUsageAsyncLocked(); }
+    }
+
+    private void refreshUsageAsyncLocked() {
+        if (computingUsage) return;
+        computingUsage = true;
+        File root = filesRoot;
+        Thread t = new Thread(() -> {
+            JSONObject u = computeUsageWalk(root);
+            synchronized (Store.this) {
+                cachedUsage = u;
+                cachedUsageAt = System.currentTimeMillis();
+                computingUsage = false;
+            }
+        }, "tinyhero-usage");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private JSONObject computeUsageWalk(File root) {
+        long total = 0; int count = 0;
+        java.util.ArrayDeque<File> stack = new java.util.ArrayDeque<>();
+        if (root != null) stack.push(root);
+        while (!stack.isEmpty()) {
+            File[] kids = stack.pop().listFiles();
+            if (kids == null) continue;
+            for (File k : kids) {
+                if (k.isDirectory()) stack.push(k);
+                else { total += k.length(); count++; }
+            }
+        }
+        JSONObject o = new JSONObject();
+        try { o.put("bytes", total); o.put("files", count); } catch (JSONException ignored) {}
+        return o;
     }
 
     // ---------- persistence ----------
@@ -483,22 +545,6 @@ public class Store {
         return out;
     }
 
-    public JSONObject storageUsage() {
-        long total = 0; int count = 0;
-        java.util.ArrayDeque<File> stack = new java.util.ArrayDeque<>();
-        stack.push(filesRoot);
-        while (!stack.isEmpty()) {
-            File[] kids = stack.pop().listFiles();
-            if (kids == null) continue;
-            for (File k : kids) {
-                if (k.isDirectory()) stack.push(k);
-                else { total += k.length(); count++; }
-            }
-        }
-        JSONObject o = new JSONObject();
-        try { o.put("bytes", total); o.put("files", count); } catch (JSONException ignored) {}
-        return o;
-    }
 
     public void broadcastFiles() {
         broadcast(ev("files", "", new JSONObject()));

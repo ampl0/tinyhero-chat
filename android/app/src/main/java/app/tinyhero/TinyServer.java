@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit;
  * ServerSocket, SSE + polling fallback, streaming uploads/downloads.
  */
 public class TinyServer {
-    public static final String VERSION = "1.2.0";
+    public static final String VERSION = "1.2.1";
     static final int MAX_JSON = 1024 * 1024;
 
     static final String ICON_SVG =

@@ -575,6 +575,11 @@ class Store:
         return {"path": rel_norm, "entries": entries}
 
     def storage_usage(self):
+        # Cached 30 s: walking a whole-phone root on every /api/state call froze the chat UI.
+        now = time.time()
+        cached = getattr(self, "_usage_cache", None)
+        if cached is not None and now - getattr(self, "_usage_at", 0) < 30:
+            return dict(cached)
         total, count = 0, 0
         for _root, _dirs, files in os.walk(self.files_root):
             for f in files:
@@ -583,7 +588,9 @@ class Store:
                     count += 1
                 except OSError:
                     pass
-        return {"bytes": total, "files": count}
+        result = {"bytes": total, "files": count}
+        self._usage_cache, self._usage_at = result, now
+        return dict(result)
 
 def _path_join(root, name):
     return Path(root) / name
@@ -1598,10 +1605,10 @@ dialog p{color:var(--on-surface-var);margin:4px 0 14px}
 dialog .rowbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
 #lightbox{width:auto;max-width:94vw;padding:12px;text-align:center}
 #lightbox img{max-width:90vw;max-height:78vh;border-radius:14px}
-#snackbar{position:fixed;left:50%;transform:translate(-50%,140%);bottom:18px;z-index:120;
+#snackbar{position:fixed;left:50%;transform:translate(-50%,240%);visibility:hidden;pointer-events:none;transition:transform .25s ease,visibility 0s linear .25s;bottom:18px;z-index:120;
   background:#322f35;color:#f5eff7;padding:12px 18px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.35);
   max-width:min(92vw,520px);text-align:center;transition:transform .25s ease;font-size:14px}
-#snackbar.show{transform:translate(-50%,0)}
+#snackbar.show{transform:translate(-50%,0);visibility:visible;pointer-events:auto;transition:transform .25s ease}
 #lockOverlay{position:fixed;inset:0;z-index:200;background:var(--wallpaper);display:flex;align-items:center;justify-content:center;padding:20px}
 #lockOverlay .card{width:min(100%,380px);text-align:center;margin:0}
 #lockOverlay input{text-align:center;font-size:22px;letter-spacing:6px;margin:12px 0}

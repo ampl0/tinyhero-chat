@@ -11,3 +11,7 @@ dist/
 android/local.properties
 android/.gradle/
 **/build/
+# Promo MP4 is a release asset; its generator + audio are committed.
+docs/promo-video/*.mp4
+docs/promo-video/stills/
+docs/promo-video/contact-sheet.jpg

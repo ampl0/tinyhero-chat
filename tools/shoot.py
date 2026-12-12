@@ -132,6 +132,8 @@ def main():
             check("PC: seeded messages rendered", page.locator("#messages .msg-row").count() >= 5)
             check("PC: photo + audio rendered inline",
                   page.locator("#messages img.thumb").count() >= 1 and page.locator("#messages audio").count() >= 1)
+            page.wait_for_timeout(3000)  # let the welcome toast expire (clean gallery shots)
+            page.evaluate("()=>document.querySelector('#snackbar')?.classList.remove('show')")
             page.screenshot(path=str(SHOTS / "desktop-chat.png"))
 
             # ---- phone context (emulated) ----
@@ -148,6 +150,9 @@ def main():
             mpage.locator(".room-item", has_text="General").first.click()
             mpage.wait_for_timeout(700)
             check("Phone: same chat synced (photo visible)", mpage.locator("#messages img.thumb").count() >= 1)
+            mpage.wait_for_timeout(3000)  # welcome toast expired - clean shot
+            mpage.evaluate("()=>document.querySelector('#snackbar')?.classList.remove('show')")
+            mpage.wait_for_timeout(600)  # let the snackbar slide-down transition finish
             mpage.screenshot(path=str(SHOTS / "mobile-chat-top.png"))
 
             # ---- PC sends through the real UI; phone receives ----

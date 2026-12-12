@@ -93,7 +93,7 @@ verification, exactly like the kit's rung-4 rule.
 | `pd-fast.sh --tabs 0` | first frame renders; OCR proof (*Server stopped* + addresses); log clean; UI asset installed (97,509 B) |
 | `pd-click.sh --x 360 --y 613` (`Start server`) | downstream flip to *● Server running — port 8787* in after-frame |
 | Host JVM (`TinyServerTest` + `QrCodeTest`) | **8/8 pass** (API/SSE/upload/flow/index + QR golden) |
-| APK size | 5,700,617 B (≈5.4 MiB) debug with AndroidX/Material 3, minSdk 24 |
+| APK size | 5,703,644 B (≈6.4 MiB) debug with AndroidX/Material 3, minSdk 24 |
 
 WebView provider fix (v1.1): the provider APK was already in the runtime —
 it only needed `chmod 444` (writable-DEX rejection) + the four

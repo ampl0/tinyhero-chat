@@ -199,3 +199,32 @@ Phone-access card); `pd-click` Start → *Running*; `pd-click` Port/Settings →
 Settings screen. Mic-test tapped flow and ShareActivity intent delivery are
 not exercisable headlessly (no intent injection; recorder needs hardware) —
 stated limits, code paths reviewed + permission flows shared with the chat.
+
+---
+
+## v1.2.1 — native voice recording, phone-files hang fix, snackbar that dies
+
+Feedback: *"Inside the app I still can't get microphone access (HTTP, not
+HTTPS). Use something native for mic inside the chat. File browser: when I
+grant all-files access the chat UI stops working. The snackbar/toast never
+dies on mobile."*
+
+- **Native voice notes in ChatActivity** (toolbar mic): rationale →
+  runtime permission → `MediaRecorder` dialog with live timer → upload to
+  the *current* room (room/name read from the page's localStorage) via
+  TinyServer's chat-upload endpoint, delivered live over SSE. No WebView
+  `getUserMedia`, no secure-context dependency — the reliable path on HTTP.
+  The web mic button now also retries permission prompts (3 attempts,
+  permission-state aware) and only ever shows auto-dismissing snackbars.
+- **Whole-phone root hang**: `storageUsage()` walked the entire shared tree
+  on *every* `/api/state` call — with Whole-phone-storage selected that froze
+  chat load. Both servers now cache totals (30 s, async refresh on Android).
+- **Snackbar that never dies**: the hidden state used
+  `translateY(140%)`, which for a tall wrapped mobile snackbar still peeks
+  above the viewport bottom. Now `240%` + `visibility:hidden` with a delayed
+  visibility transition (and `pointer-events:none` while hidden), in both
+  the desktop UI and the synced Android asset. (v1.2.0's APK predated this
+  fix — upgrade to v1.2.1.)
+- Guest evidence: build + 10/10 JVM tests; PenguDroid main renders and the
+  big Start button flips to Running on the final build. Native recording
+  needs a real microphone — real-device rung, stated.
