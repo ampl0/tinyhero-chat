@@ -10,11 +10,59 @@ No internet. No account. No pip install. No cloud — ever.
 
 ![Python](https://img.shields.io/badge/python-3.8%2B-blue) ![Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen) ![Offline](https://img.shields.io/badge/offline-100%25-success) ![License](https://img.shields.io/badge/license-MIT-green)
 
+**⬇ Download:** [📱 Android APK v1.2.0](https://github.com/ampl0/tinyhero-chat/releases/tag/android-v1.2.0) · [🖥️ Desktop v1.0.0 (zip)](https://github.com/ampl0/tinyhero-chat/releases/tag/v1.0.0) · [All releases](https://github.com/ampl0/tinyhero-chat/releases)
+
 <img src="docs/promo/promo-1.jpg" width="300" alt="TinyHero on a phone, completely offline">
 <img src="docs/promo/promo-2.jpg" width="300" alt="TinyHero chats synced on desktop">
 <img src="docs/promo/promo-3.jpg" width="300" alt="TinyHero QR connect screen for weird networks">
 
 </div>
+
+## 📸 Screenshots
+
+<sub>Real captures from the app (PenguDroid guest + headless Chromium) — not mockups. Full set in [`docs/screenshots/`](docs/screenshots/).</sub>
+
+### 📱 Android app — the phone is the server (v1.2)
+
+<table>
+<tr>
+<td align="center"><img src="docs/screenshots/android-v12-main.png" width="270" alt="TinyHero Android home screen with the big Start server button"><br><sub><b>Big Start button</b> — one tap starts the phone server (port shown, settings one tap away)</sub></td>
+<td align="center"><img src="docs/screenshots/android-v12-running.png" width="270" alt="TinyHero Android running state with address and QR"><br><sub><b>Running</b> — live address for other devices + Phone-access quick actions (mic test, camera, video, files)</sub></td>
+<td align="center"><img src="docs/screenshots/android-v12-settings.png" width="270" alt="TinyHero Android settings with server port field"><br><sub><b>Settings</b> — custom port (e.g. 4444 when 8787 is blocked), auto-start, VPN bypass, shared-folder roots</sub></td>
+</tr>
+</table>
+
+### 💬 Chat — desktop & phone, same live conversation
+
+<div align="center">
+<img src="docs/screenshots/desktop-chat.png" width="920" alt="TinyHero chat on desktop with photo and voice note">
+<br><sub><b>Desktop:</b> text, inline photos and voice notes in one synced conversation (presence, reactions, search built in)</sub>
+</div>
+
+<table>
+<tr>
+<td align="center"><img src="docs/screenshots/mobile-chat-top.png" width="320" alt="TinyHero chat on a phone from the first message"><br><sub><b>Phone:</b> same chat, synced instantly — zero internet needed</sub></td>
+<td align="center"><img src="docs/screenshots/mobile-chat.png" width="320" alt="TinyHero phone chat receiving a photo uploaded from the PC"><br><sub><b>Phone:</b> photo + voice note arriving live, sent from the PC</sub></td>
+</tr>
+</table>
+
+### 🗂️ Files & QR connect
+
+<table>
+<tr>
+<td align="center"><img src="docs/screenshots/desktop-files.png" width="460" alt="TinyHero file manager with folders and files"><br><sub><b>File manager:</b> browse, upload, rename, delete, send-to-chat — from any device</sub></td>
+<td align="center"><img src="docs/screenshots/desktop-connect.png" width="460" alt="TinyHero connect screen with QR code and network addresses"><br><sub><b>Connect:</b> QR for every address (Wi-Fi / hotspot / USB / VPN) + plain-language network help</sub></td>
+</tr>
+</table>
+
+### 📞 Voice & video calls
+
+<table>
+<tr>
+<td align="center"><img src="docs/screenshots/desktop-call.png" width="460" alt="TinyHero voice call screen on desktop"><br><sub><b>Call on desktop:</b> connected timer, mute/camera/end controls</sub></td>
+<td align="center"><img src="docs/screenshots/mobile-call.png" width="320" alt="TinyHero voice call screen on a phone"><br><sub><b>Call on phone:</b> same conversation, peer-to-peer over the local network</sub></td>
+</tr>
+</table>
 
 ## ⚡ Quick start (30 seconds)
 
@@ -181,4 +229,4 @@ MIT — see [`LICENSE`](LICENSE). QR encoding follows the QR Code specification
 (model 2) and was cross-checked against Nayuki's generator during development.
 Material 3 guidance informed the UI tokens/components (web implementation).
 
-<div align="center"><sub>Built like a superhero, sized like a sidekick: one 150 KB file, zero dependencies.</sub></div>
+<div align="center"><sub>Built like a superhero, sized like a sidekick: one file, zero dependencies.</sub></div>

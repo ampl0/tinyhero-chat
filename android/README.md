@@ -14,6 +14,16 @@ runs entirely from this phone, fully offline.
 - Chat UI opens in a WebView on `127.0.0.1` (a secure context, so voice notes/calls work with mic permission), with file uploads + downloads to system Downloads
 - Chats persist on the phone (`tinyhero.json`); shared files live in the app's `files/shared-files`
 
+## Screenshots (v1.2)
+
+<table>
+<tr>
+<td align="center"><img src="../docs/screenshots/android-v12-main.png" width="260" alt="TinyHero Android home with big Start server button"><br><sub>Big Start button</sub></td>
+<td align="center"><img src="../docs/screenshots/android-v12-running.png" width="260" alt="TinyHero Android running state"><br><sub>Running — address + Phone access</sub></td>
+<td align="center"><img src="../docs/screenshots/android-v12-settings.png" width="260" alt="TinyHero Android settings with port field"><br><sub>Settings — port, auto-start, VPN bypass</sub></td>
+</tr>
+</table>
+
 ## Install
 
 Download `TinyHero-v1.0.0.apk` from the
