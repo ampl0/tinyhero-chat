@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+tinyhero.json
+tinyhero.tmp
+shared-files/*
+!shared-files/.gitkeep
+*.part
+.DS_Store
